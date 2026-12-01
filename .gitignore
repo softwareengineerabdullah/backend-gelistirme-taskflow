@@ -1,0 +1,5 @@
+node_modules/
+logs/*.log
+src/data/tasks.json
+src/data/*.tmp
+.DS_Store

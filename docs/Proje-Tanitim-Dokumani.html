@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>TaskFlow API — Proje Tanıtım Dokümanı</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 14mm; }
+  :root { --ink:#1b1f24; --mute:#5b6470; --line:#dde1e6; --accent:#0f6e5f; --soft:#eef5f3; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; margin: 0; }
+  header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 12px; }
+  .kicker { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-size: 21pt; margin: 2px 0 2px; letter-spacing: -.01em; }
+  .sub { color: var(--mute); font-size: 10pt; }
+  table.kunye { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-size: 9pt; }
+  table.kunye td { padding: 3px 0; vertical-align: top; }
+  table.kunye td:first-child { color: var(--mute); width: 30%; }
+  h2 { font-size: 11.5pt; color: var(--accent); margin: 14px 0 5px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+  p { margin: 0 0 6px; }
+  ul { margin: 0 0 6px; padding-left: 16px; }
+  li { margin: 1px 0; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: 8.4pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: "SF Mono", Menlo, monospace; font-size: 8pt; background: #f6f7f9; border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; margin: 4px 0 6px; line-height: 1.35; white-space: pre; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  table.ep { width: 100%; border-collapse: collapse; font-size: 8.6pt; }
+  table.ep th { text-align: left; color: var(--mute); font-weight: 600; border-bottom: 1px solid var(--line); padding: 3px 4px; }
+  table.ep td { border-bottom: 1px solid #f0f1f3; padding: 2.5px 4px; }
+  table.ep td:first-child { font-family: "SF Mono", Menlo, monospace; font-size: 8pt; font-weight: 700; width: 52px; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: var(--soft); color: var(--accent); }
+  .tag.opt { background: #f2f2f2; color: var(--mute); }
+  .note { background: var(--soft); border-left: 3px solid var(--accent); padding: 6px 9px; font-size: 9pt; margin: 6px 0; }
+  .page2 { break-before: page; }
+  footer { margin-top: 12px; color: var(--mute); font-size: 8pt; border-top: 1px solid var(--line); padding-top: 5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">Proje Tanıtım Dokümanı · Backend Geliştirme Eğitimi</div>
+  <h1>TaskFlow API</h1>
+  <div class="sub">Görev ve Proje Yönetim Sistemi API'si — Node.js ile Backend Programlama Bitirme Projesi</div>
+  <table class="kunye">
+    <tr><td>Katılımcı</td><td>Abdullah Tolak</td></tr>
+    <tr><td>Program</td><td>Software Persona Mesleki Gelişim Programı, 20. Dönem</td></tr>
+    <tr><td>Teknolojiler</td><td>Node.js · Express 5 · REST API · Middleware · JSON dosya tabanlı veri · Postman/Newman · node:test</td></tr>
+    <tr><td>Kaynak kod</td><td>github.com/softwareengineerabdullah/backend-gelistirme-taskflow</td></tr>
+  </table>
+</header>
+
+<h2>1. Amaç ve senaryo</h2>
+<p><b>NovaStore</b>, ürün, sipariş ve stok işlerini küçük bir ekiple yürüten hayali bir e-ticaret şirketidir. Ekip, işleri bugüne kadar mesajlaşma gruplarından takip ediyordu. Bu yüzden bir görevin kime ait olduğu, ne kadar acil olduğu ve bitip bitmediği belirsiz kalıyordu.</p>
+<p>TaskFlow bu sorunu çözen bir REST API'dir. Görevler oluşturulur, çalışanlara atanır, durumları (<code>todo → in-progress → completed</code>) ve öncelikleri takip edilir. Görevler filtrelenip aranabilir, ekip genelinde de tamamlanma oranı ve geciken işler raporlanabilir. API bir arayüze bağlı değildir; web paneli, mobil uygulama veya Postman gibi her istemci aynı uç noktaları kullanır.</p>
+
+<h2>2. Kapsam</h2>
+<div class="cols">
+  <div>
+    <p><span class="tag">ZORUNLU</span> eksiksiz karşılandı</p>
+    <ul>
+      <li>CRUD: görev ekle, listele, detay, güncelle, sil</li>
+      <li>Katmanlı routing: <code>/tasks</code>, <code>/reports</code></li>
+      <li>Logger middleware: method, endpoint, zaman damgası; ayrıca durum kodu ve süre. Konsola ve <code>logs/requests.log</code> dosyasına yazar</li>
+      <li>Postman ile tüm CRUD uçlarının testi</li>
+      <li>Tanıtım dokümanı, README ve test ekran görüntüleri</li>
+    </ul>
+  </div>
+  <div>
+    <p><span class="tag opt">İSTEĞE BAĞLI</span> dördü de eklendi</p>
+    <ul>
+      <li>Filtreleme (durum, öncelik, kategori, çalışan), arama, sayfalama ve sıralama</li>
+      <li>Validation middleware: alan bazlı hata listesiyle <code>400</code></li>
+      <li>Raporlama: tamamlanan, bekleyen ve genel özet</li>
+      <li>API dokümantasyonu (gerçek istek/yanıt örnekleriyle), Postman koleksiyonu ve 10 otomatik test</li>
+    </ul>
+  </div>
+</div>
+
+<h2>3. Uç noktalar</h2>
+<table class="ep">
+  <tr><th>Method</th><th>Endpoint</th><th>Açıklama</th></tr>
+  <tr><td>POST</td><td><code>/tasks</code></td><td>Görev ekle → <code>201</code> + <code>Location</code> başlığı</td></tr>
+  <tr><td>GET</td><td><code>/tasks</code></td><td>Listele; <code>?status= &amp;priority= &amp;page= &amp;limit= &amp;sort=-createdAt</code></td></tr>
+  <tr><td>GET</td><td><code>/tasks/:id</code></td><td>Görev detayı</td></tr>
+  <tr><td>PUT</td><td><code>/tasks/:id</code></td><td>Bütünüyle güncelle</td></tr>
+  <tr><td>PATCH</td><td><code>/tasks/:id</code></td><td>Yalnızca gönderilen alanları güncelle (ör. sadece durum)</td></tr>
+  <tr><td>DELETE</td><td><code>/tasks/:id</code></td><td>Görev sil</td></tr>
+  <tr><td>GET</td><td><code>/tasks/search?keyword=</code></td><td>Başlık ve açıklamada ara (Türkçe harf duyarlı)</td></tr>
+  <tr><td>GET</td><td><code>/tasks/assignee/:name</code></td><td>Bir çalışanın görevleri</td></tr>
+  <tr><td>GET</td><td><code>/reports/completed · /pending · /summary</code></td><td>Raporlama servisleri</td></tr>
+</table>
+
+<div class="page2"></div>
+
+<h2>4. Mimari ve veri yapısı</h2>
+<p>Kod sorumluluklarına göre katmanlara ayrıldı. Her katman yalnızca bir altındakini tanır, bu yüzden örneğin veri saklama yöntemi değişirse controller'lara dokunmak gerekmez.</p>
+<pre>istek → logger → express.json → CORS → routes → validateId / validateTask
+      → controller → repository (tasks.json) → JSON yanıt
+hata olursa → errorHandler        eşleşen rota yoksa → notFound (404)</pre>
+<div class="cols">
+  <div>
+    <ul>
+      <li><b>routes/</b>: URL'leri controller'lara bağlar</li>
+      <li><b>controllers/</b>: iş mantığı (filtre, sıralama, rapor hesapları)</li>
+      <li><b>middlewares/</b>: logger, doğrulama, 404 ve merkezi hata yanıtı</li>
+      <li><b>data/</b>: repository katmanı; görevleri <code>tasks.json</code> dosyasında kalıcı tutar</li>
+    </ul>
+  </div>
+  <div>
+<pre>{
+  "id": 1,
+  "title": "Kablosuz kulaklık stoğunu yenile",
+  "status": "in-progress",
+  "priority": "high",
+  "assignee": "ayse",
+  "category": "stock",
+  "dueDate": "2026-12-05",
+  "createdAt": "…", "updatedAt": "…"
+}</pre>
+<p style="font-size:8.4pt;color:#5b6470">status: todo · in-progress · completed<br>priority: low · medium · high<br>category: stock · order · general</p>
+  </div>
+</div>
+<p>Bütün hatalar aynı biçimde döner: <code>{ "success": false, "message": "…", "errors": [ { "field": "title", "message": "…" } ] }</code>. Böylece istemci hangi alanın neden reddedildiğini doğrudan gösterebilir.</p>
+
+<h2>5. Çalıştırma ve test</h2>
+<pre>npm install      npm start   → http://localhost:3000
+npm test         (10 uçtan uca test)      npm run seed   (veriyi örnek görevlere döndürür)</pre>
+<ul>
+  <li><b>Postman:</b> <code>postman/TaskFlow.postman_collection.json</code> içe aktarılıp <i>Run collection</i> ile çalıştırılır. 20 istekte 48 otomatik kontrolün hepsi geçiyor. "Görev Ekle" isteği oluşturduğu görevin id'sini <code>{{taskId}}</code> değişkenine yazar; detay, güncelleme ve silme istekleri aynı görev üzerinde ilerler. Ardından silinen görevin <code>404</code> döndüğü de doğrulanır.</li>
+  <li><b>Ekran görüntüleri:</b> <code>screenshots/</code> klasöründe; ekle, listele, detay, güncelle, sil, doğrulama hatası ve koleksiyon çalıştırma özeti.</li>
+</ul>
+
+<h2>6. Karşılaşılan durumlar ve notlar</h2>
+<ul>
+  <li><b>Rota sırası:</b> <code>/tasks/search</code> rotası <code>/tasks/:id</code>'den sonra tanımlanırsa "search" kelimesi bir id gibi yakalanır. Sabit yollar bu yüzden önce tanımlandı.</li>
+  <li><b>Kalıcılık:</b> Veriler yalnızca bellekte tutulsaydı sunucu her yeniden başladığında kaybolurdu. Repository katmanı her değişikliği önce geçici dosyaya yazıp sonra asıl dosyanın yerine koyuyor; yazma yarıda kesilse bile veri dosyası bozulmuyor.</li>
+  <li><b>Logger'ın zamanlaması:</b> Durum kodu ve süre ancak yanıt gönderildikten sonra bilinir. Bu yüzden log satırı <code>res.on('finish')</code> anında yazılıyor.</li>
+  <li><b>Türkçe arama:</b> "KULAKLIK" araması "kulaklık"ı bulmalı. Standart <code>toLowerCase</code> "I" harfini "i"ye çevirdiği için arama <code>toLocaleLowerCase('tr')</code> ile yapıldı.</li>
+  <li><b>PUT ile PATCH farkı:</b> PUT görevi bütünüyle değiştirir, gönderilmeyen alanlar varsayılana döner. PATCH yalnızca gönderilen alanı günceller. Bu fark hem testlerde hem dokümanda gösterildi.</li>
+</ul>
+
+<footer>TaskFlow API · Abdullah Tolak · Software Persona Backend Geliştirme Eğitimi · Aralık 2026</footer>
+</body>
+</html>
