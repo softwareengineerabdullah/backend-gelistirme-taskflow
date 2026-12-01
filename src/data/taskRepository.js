@@ -43,7 +43,9 @@ function findById(id) {
 
 function create(fields) {
   const now = new Date().toISOString();
-  const task = { id: nextId(), ...fields, createdAt: now, updatedAt: now };
+  // Alanlar her zaman aynı sırada tutulur; JSON çıktısı okunaklı kalır.
+  const { title, description, status, priority, assignee, category, dueDate } = fields;
+  const task = { id: nextId(), title, description, status, priority, assignee, category, dueDate, createdAt: now, updatedAt: now };
   load().push(task);
   persist();
   return task;

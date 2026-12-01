@@ -46,6 +46,33 @@ Koleksiyonda 4 klasörde 20 istek ve 48 otomatik kontrol bulunur. "Görev Ekle" 
 
 Postman açmadan komut satırından da çalıştırılabilir: `npx newman run postman/TaskFlow.postman_collection.json`
 
+### Test ekran görüntüleri
+
+**Koleksiyon çalıştırma özeti:** 20 istek, 48 testin 48'i geçti, 0 hata.
+
+![Collection Runner özeti](screenshots/09-collection-run-ozeti.png)
+
+| # | İstek | Sonuç | Görüntü |
+|---|---|---|---|
+| 1 | `POST /tasks`: görev ekle | `201 Created` | [01-gorev-ekle.png](screenshots/01-gorev-ekle.png) |
+| 2 | `GET /tasks`: listele | `200 OK` | [02-gorevleri-listele.png](screenshots/02-gorevleri-listele.png) |
+| 3 | `GET /tasks/:id`: detay | `200 OK` | [03-gorev-detayi.png](screenshots/03-gorev-detayi.png) |
+| 4 | `PUT /tasks/:id`: güncelle | `200 OK` | [04-gorev-guncelle-put.png](screenshots/04-gorev-guncelle-put.png) |
+| 5 | `PATCH /tasks/:id`: durum güncelle | `200 OK` | [05-durum-guncelle-patch.png](screenshots/05-durum-guncelle-patch.png) |
+| 6 | `DELETE /tasks/:id`: sil | `200 OK` | [06-gorev-sil.png](screenshots/06-gorev-sil.png) |
+| 7 | Silinen görevi getir | `404 Not Found` | [07-silinen-gorev-404.png](screenshots/07-silinen-gorev-404.png) |
+| 8 | Hatalı gövdeyle ekleme (validation) | `400 Bad Request` | [08-dogrulama-hatasi-400.png](screenshots/08-dogrulama-hatasi-400.png) |
+| 9 | Logger: konsol ve `logs/requests.log` | — | [10-logger-konsol-ve-dosya.png](screenshots/10-logger-konsol-ve-dosya.png) |
+
+<details>
+<summary>Görev ekleme (POST) ve doğrulama hatası (400) ekranlarını göster</summary>
+
+![Görev Ekle](screenshots/01-gorev-ekle.png)
+![Doğrulama hatası](screenshots/08-dogrulama-hatasi-400.png)
+![Logger](screenshots/10-logger-konsol-ve-dosya.png)
+
+</details>
+
 ---
 
 ## Endpoint'ler
