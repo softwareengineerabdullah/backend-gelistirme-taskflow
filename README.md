@@ -8,6 +8,7 @@ TaskFlow, hayali e-ticaret şirketi **NovaStore**'un ekibi için geliştirilmiş
 | Belge | Yol |
 |---|---|
 | Proje Tanıtım Dokümanı | [`docs/Proje-Tanitim-Dokumani.pdf`](docs/Proje-Tanitim-Dokumani.pdf) |
+| Kurulum Notu (README, PDF) | [`docs/Kurulum-Notu-README.pdf`](docs/Kurulum-Notu-README.pdf) |
 | Postman koleksiyonu | [`postman/TaskFlow.postman_collection.json`](postman/TaskFlow.postman_collection.json) |
 | Postman test ekran görüntüleri | [`screenshots/`](screenshots/) |
 | API dokümantasyonu | [`docs/API.md`](docs/API.md) |
