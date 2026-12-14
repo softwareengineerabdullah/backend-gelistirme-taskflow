@@ -1,7 +1,4 @@
-// Merkezi hata yakalayıcı: tüm hatalar aynı JSON biçiminde döner.
-// { success: false, message, errors? }
 function errorHandler(err, req, res, next) {
-  // Bozuk JSON gövdesi (express.json ayrıştıramadı)
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ success: false, message: 'Gövde geçerli bir JSON değil' });
   }

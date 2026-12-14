@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TaskFlow API",
-    "description": "NovaStore ekibi için Görev ve Proje Yönetim Sistemi — Node.js + Express bitirme projesi.\n\nKullanım: Sunucuyu `npm start` ile başlatın, koleksiyonu içe aktarın ve **Run collection** ile sırayla çalıştırın. Klasörler bağımlı sırada: 1. klasördeki \"Görev Ekle\" isteği oluşturduğu görevin id'sini `taskId` değişkenine kaydeder.",
+    "description": "Meridyen Yazılım için Görev ve Proje Yönetim Sistemi. Klasörleri sırayla çalıştırın: istekler oluşturdukları kaydın id'sini değişkene yazar ve sonunda kendi açtıkları kayıtları siler.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,6 +11,18 @@
     },
     {
       "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "projectId",
+      "value": ""
+    },
+    {
+      "key": "projectTaskId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
       "value": ""
     }
   ],
@@ -28,9 +40,10 @@
                 "exec": [
                   "pm.test(\"Durum kodu 201\", () => pm.response.to.have.status(201));",
                   "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "const t = pm.response.json().data;",
-                  "pm.collectionVariables.set(\"taskId\", t.id);",
-                  "pm.test(\"Görev alanları dönüyor\", () => { pm.expect(t.id).to.be.a(\"number\"); pm.expect(t.title).to.eql(\"Yılbaşı kampanya ürünlerini hazırla\"); pm.expect(t.status).to.eql(\"todo\"); });"
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"taskId\", d.id);",
+                  "pm.test(\"Görev alanları ve varsayılanlar\", () => { pm.expect(d.title).to.eql(\"Servis fişine garanti notu ekle\"); pm.expect(d.status).to.eql(\"todo\"); pm.expect(d.projectId).to.eql(1); });",
+                  "pm.test(\"Location başlığı\", () => pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/tasks/\" + d.id));"
                 ]
               }
             }
@@ -52,10 +65,10 @@
                 "tasks"
               ]
             },
-            "description": "Yeni görev oluşturur. Zorunlu: title, assignee. Varsayılanlar: status=todo, priority=medium, category=general.",
+            "description": "Yeni görev. Zorunlu: title, assignee (aktif bir ekip üyesi). projectId verilirse proje var olmalı.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Yılbaşı kampanya ürünlerini hazırla\",\n  \"description\": \"Kampanyaya girecek 20 ürün seçilip fiyatları güncellenecek.\",\n  \"priority\": \"high\",\n  \"assignee\": \"zeynep\",\n  \"category\": \"stock\",\n  \"dueDate\": \"2026-12-20\"\n}",
+              "raw": "{\n  \"title\": \"Servis fişine garanti notu ekle\",\n  \"description\": \"Fişin altına 3 aylık işçilik garantisi metni eklenecek.\",\n  \"priority\": \"high\",\n  \"assignee\": \"elif\",\n  \"projectId\": 1,\n  \"category\": \"design\",\n  \"dueDate\": \"2026-12-10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -74,7 +87,7 @@
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"data bir dizi ve meta var\", () => { const j = pm.response.json(); pm.expect(j.data).to.be.an(\"array\"); pm.expect(j.meta.total).to.be.above(0); });"
+                  "pm.test(\"data dizi + meta\", () => { const b = pm.response.json(); pm.expect(b.data).to.be.an(\"array\"); pm.expect(b.meta.total).to.be.above(0); });"
                 ]
               }
             }
@@ -91,7 +104,7 @@
                 "tasks"
               ]
             },
-            "description": "Tüm görevler (varsayılan sayfa boyutu 10)."
+            "description": ""
           }
         },
         {
@@ -104,7 +117,8 @@
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Doğru görev geldi\", () => pm.expect(pm.response.json().data.id).to.eql(Number(pm.collectionVariables.get(\"taskId\"))));"
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Doğru görev\", () => pm.expect(d.id).to.eql(Number(pm.collectionVariables.get(\"taskId\"))));"
                 ]
               }
             }
@@ -122,7 +136,7 @@
                 "{{taskId}}"
               ]
             },
-            "description": "Belirli bir görevi id ile getirir."
+            "description": ""
           }
         },
         {
@@ -135,7 +149,8 @@
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Alanlar güncellendi\", () => { const t = pm.response.json().data; pm.expect(t.status).to.eql(\"in-progress\"); pm.expect(t.assignee).to.eql(\"ayse\"); });"
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Bütünüyle değişti\", () => { pm.expect(d.assignee).to.eql(\"zeynep\"); pm.expect(d.status).to.eql(\"in-progress\"); pm.expect(d.category).to.eql(\"development\"); });"
                 ]
               }
             }
@@ -158,10 +173,10 @@
                 "{{taskId}}"
               ]
             },
-            "description": "Görevi bütünüyle günceller.",
+            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Yılbaşı kampanya ürünlerini hazırla\",\n  \"description\": \"20 ürün seçildi, fiyatlar güncelleniyor.\",\n  \"status\": \"in-progress\",\n  \"priority\": \"high\",\n  \"assignee\": \"ayse\",\n  \"category\": \"stock\",\n  \"dueDate\": \"2026-12-18\"\n}",
+              "raw": "{\n  \"title\": \"Servis fişine garanti notu ve QR ekle\",\n  \"description\": \"Garanti metni + müşteri takip QR kodu.\",\n  \"status\": \"in-progress\",\n  \"priority\": \"high\",\n  \"assignee\": \"zeynep\",\n  \"projectId\": 1,\n  \"category\": \"development\",\n  \"dueDate\": \"2026-12-11\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -180,7 +195,8 @@
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Sadece status değişti\", () => { const t = pm.response.json().data; pm.expect(t.status).to.eql(\"completed\"); pm.expect(t.assignee).to.eql(\"ayse\"); });"
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Yalnızca status değişti\", () => { pm.expect(d.status).to.eql(\"review\"); pm.expect(d.assignee).to.eql(\"zeynep\"); });"
                 ]
               }
             }
@@ -203,10 +219,10 @@
                 "{{taskId}}"
               ]
             },
-            "description": "Yalnızca gönderilen alanları günceller.",
+            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"completed\"\n}",
+              "raw": "{\n  \"status\": \"review\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -225,7 +241,7 @@
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Silinen görev döndü\", () => pm.expect(pm.response.json().data.id).to.eql(Number(pm.collectionVariables.get(\"taskId\"))));"
+                  "pm.test(\"Silindi mesajı\", () => pm.expect(pm.response.json().message).to.eql(\"Görev silindi\"));"
                 ]
               }
             }
@@ -243,7 +259,7 @@
                 "{{taskId}}"
               ]
             },
-            "description": "Görevi siler."
+            "description": ""
           }
         },
         {
@@ -255,7 +271,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"success: false + mesaj\", () => { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.message).to.be.a(\"string\"); });"
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -273,7 +289,7 @@
                 "{{taskId}}"
               ]
             },
-            "description": "Silme işleminin gerçekten gerçekleştiğini doğrular."
+            "description": ""
           }
         }
       ]
@@ -290,8 +306,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"success: false + mesaj\", () => { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.message).to.be.a(\"string\"); });",
-                  "pm.test(\"Alan bazlı hata listesi\", () => { const f = pm.response.json().errors.map(e => e.field); pm.expect(f).to.include.members([\"title\", \"priority\", \"assignee\"]); });"
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "pm.test(\"Alan bazlı hatalar\", () => { const f = pm.response.json().errors.map(e => e.field); [\"title\",\"assignee\",\"priority\",\"dueDate\"].forEach(x => pm.expect(f).to.include(x)); });"
                 ]
               }
             }
@@ -313,10 +329,54 @@
                 "tasks"
               ]
             },
-            "description": "title çok kısa, priority geçersiz, assignee eksik.",
+            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"ab\",\n  \"priority\": \"acil\"\n}",
+              "raw": "{\n  \"title\": \"ab\",\n  \"priority\": \"acil\",\n  \"dueDate\": \"2026-02-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Olmayan Çalışana Görev → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "pm.test(\"assignee ve projectId hatası\", () => { const f = pm.response.json().errors.map(e => e.field); pm.expect(f).to.include.members([\"assignee\",\"projectId\"]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sahipsiz görev\",\n  \"assignee\": \"hayalet\",\n  \"projectId\": 999\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -334,7 +394,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"success: false + mesaj\", () => { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.message).to.be.a(\"string\"); });"
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -352,7 +412,7 @@
                 "abc"
               ]
             },
-            "description": "id pozitif tam sayı olmalı."
+            "description": ""
           }
         },
         {
@@ -364,7 +424,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"success: false + mesaj\", () => { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.message).to.be.a(\"string\"); });"
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -394,7 +454,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"success: false + mesaj\", () => { const j = pm.response.json(); pm.expect(j.success).to.eql(false); pm.expect(j.message).to.be.a(\"string\"); });"
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -403,12 +463,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/olmayan-rota",
+              "raw": "{{baseUrl}}/olmayan-adres",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "olmayan-rota"
+                "olmayan-adres"
               ]
             },
             "description": ""
@@ -428,7 +488,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Hepsi completed\", () => pm.response.json().data.forEach(t => pm.expect(t.status).to.eql(\"completed\")));"
+                  "pm.test(\"Hepsi in-progress\", () => pm.response.json().data.forEach(t => pm.expect(t.status).to.eql(\"in-progress\")));"
                 ]
               }
             }
@@ -437,7 +497,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tasks?status=completed",
+              "raw": "{{baseUrl}}/tasks?status=in-progress",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -447,7 +507,7 @@
               "query": [
                 {
                   "key": "status",
-                  "value": "completed"
+                  "value": "in-progress"
                 }
               ]
             },
@@ -455,7 +515,7 @@
           }
         },
         {
-          "name": "Önceliğe Göre",
+          "name": "Proje + Önceliğe Göre",
           "event": [
             {
               "listen": "test",
@@ -463,7 +523,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Hepsi high\", () => pm.response.json().data.forEach(t => pm.expect(t.priority).to.eql(\"high\")));"
+                  "pm.test(\"Hepsi proje 1 ve high\", () => pm.response.json().data.forEach(t => { pm.expect(t.projectId).to.eql(1); pm.expect(t.priority).to.eql(\"high\"); }));"
                 ]
               }
             }
@@ -472,7 +532,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tasks?priority=high",
+              "raw": "{{baseUrl}}/tasks?projectId=1&priority=high",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -480,6 +540,10 @@
                 "tasks"
               ],
               "query": [
+                {
+                  "key": "projectId",
+                  "value": "1"
+                },
                 {
                   "key": "priority",
                   "value": "high"
@@ -498,7 +562,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Sonuçlar keyword içeriyor\", () => pm.response.json().data.forEach(t => pm.expect((t.title + \" \" + t.description).toLocaleLowerCase(\"tr\")).to.include(\"stok\")));"
+                  "pm.test(\"Sonuçlar QR içeriyor\", () => { const d = pm.response.json().data; pm.expect(d.length).to.be.above(0); d.forEach(t => pm.expect((t.title + \" \" + t.description).toLocaleLowerCase(\"tr\")).to.include(\"qr\")); });"
                 ]
               }
             }
@@ -507,7 +571,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tasks/search?keyword=stok",
+              "raw": "{{baseUrl}}/tasks/search?keyword=QR",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -518,11 +582,11 @@
               "query": [
                 {
                   "key": "keyword",
-                  "value": "stok"
+                  "value": "QR"
                 }
               ]
             },
-            "description": "Başlık ve açıklamada arar."
+            "description": ""
           }
         },
         {
@@ -534,7 +598,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Hepsi ayse\", () => pm.response.json().data.forEach(t => pm.expect(t.assignee).to.eql(\"ayse\")));"
+                  "pm.test(\"Hepsi zeynep\", () => pm.response.json().data.forEach(t => pm.expect(t.assignee).to.eql(\"zeynep\")));"
                 ]
               }
             }
@@ -543,14 +607,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tasks/assignee/ayse",
+              "raw": "{{baseUrl}}/tasks/assignee/zeynep",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "tasks",
                 "assignee",
-                "ayse"
+                "zeynep"
               ]
             },
             "description": ""
@@ -565,7 +629,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"En fazla 3 kayıt\", () => { const j = pm.response.json(); pm.expect(j.data.length).to.be.at.most(3); pm.expect(j.meta.limit).to.eql(3); });"
+                  "pm.test(\"meta doğru\", () => { const m = pm.response.json().meta; pm.expect(m.page).to.eql(2); pm.expect(m.limit).to.eql(5); pm.expect(pm.response.json().data.length).to.be.at.most(5); });"
                 ]
               }
             }
@@ -574,7 +638,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tasks?page=1&limit=3",
+              "raw": "{{baseUrl}}/tasks?page=2&limit=5",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -584,11 +648,11 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "2"
                 },
                 {
                   "key": "limit",
-                  "value": "3"
+                  "value": "5"
                 }
               ]
             },
@@ -613,7 +677,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tasks?sort=-createdAt",
+              "raw": "{{baseUrl}}/tasks?sort=-createdAt&limit=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -624,10 +688,14 @@
                 {
                   "key": "sort",
                   "value": "-createdAt"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
                 }
               ]
             },
-            "description": "Başına - konursa azalan sıralar."
+            "description": ""
           }
         }
       ]
@@ -644,7 +712,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"completed sayı\", () => pm.expect(d.completed).to.be.a(\"number\"));"
                 ]
               }
             }
@@ -674,7 +743,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"pending + kırılım\", () => { pm.expect(d.pending).to.be.a(\"number\"); pm.expect(d.byStatus).to.have.property(\"review\"); });"
                 ]
               }
             }
@@ -704,8 +774,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Toplamlar tutarlı\", () => { const d = pm.response.json().data; pm.expect(d.completed + d.pending).to.eql(d.total); });"
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Toplam tutarlı\", () => pm.expect(d.completed + d.pending).to.eql(d.total));",
+                  "pm.test(\"Proje ve ekip özeti\", () => { pm.expect(d.projects.total).to.be.above(0); pm.expect(d.team.active).to.be.above(0); });"
                 ]
               }
             }
@@ -721,6 +792,664 @@
               "path": [
                 "reports",
                 "summary"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Ekip İş Yükü",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"En yoğundan en aza\", () => { const c = pm.response.json().data.map(m => m.openTasks); pm.expect(c).to.eql([...c].sort((a, b) => b - a)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/workload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "workload"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · Projeler",
+      "item": [
+        {
+          "name": "Proje Ekle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"projectId\", d.id);",
+                  "pm.test(\"Varsayılan durum planning\", () => pm.expect(d.status).to.eql(\"planning\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Selçuk Kırtasiye stok uygulaması\",\n  \"client\": \"Selçuk Kırtasiye\",\n  \"description\": \"Barkodla stok sayımı ve kritik stok uyarısı.\",\n  \"owner\": \"abdullah\",\n  \"startDate\": \"2026-12-16\",\n  \"dueDate\": \"2027-01-20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Projeleri Listele (ilerlemeyle)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Her projede progress var\", () => pm.response.json().data.forEach(p => pm.expect(p.progress).to.be.within(0, 100)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Projeye Görev Ekle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"projectTaskId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Barkod okuyucu denemesi\",\n  \"assignee\": \"mert\",\n  \"projectId\": {{projectId}},\n  \"category\": \"development\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Proje Detayı",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"1 görev, %0 ilerleme\", () => { pm.expect(d.totalTasks).to.eql(1); pm.expect(d.progress).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Projenin Görevleri",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 görev\", () => pm.expect(pm.response.json().count).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}",
+                "tasks"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Proje Durumu (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"active\", () => pm.expect(d.status).to.eql(\"active\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Görevi Olan Projeyi Sil → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Projenin Görevini Sil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/{{projectTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                "{{projectTaskId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Projeyi Sil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 · Ekip (Çalışanlar)",
+      "item": [
+        {
+          "name": "Çalışan Ekle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"memberId\", d.id);",
+                  "pm.test(\"Küçük harfe çevrildi, aktif\", () => { pm.expect(d.username).to.eql(\"selin\"); pm.expect(d.active).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Selin\",\n  \"fullName\": \"Selin Yıldız\",\n  \"role\": \"designer\",\n  \"email\": \"selin@meridyen.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Aynı Kullanıcı Adı → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"selin\",\n  \"fullName\": \"Başka Selin\",\n  \"role\": \"tester\",\n  \"email\": \"baska@meridyen.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Çalışanları Listele (role=developer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Hepsi developer\", () => pm.response.json().data.forEach(m => pm.expect(m.role).to.eql(\"developer\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members?role=developer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "developer"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Çalışanın Görevleri",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Hepsi zeynep\", () => pm.response.json().data.forEach(t => pm.expect(t.assignee).to.eql(\"zeynep\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/3/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "3",
+                "tasks"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Pasif Yap (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"active: false\", () => pm.expect(d.active).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members/{{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "{{memberId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pasif Çalışana Görev → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"aktif değil mesajı\", () => pm.expect(pm.response.json().errors[0].message).to.include(\"aktif değil\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Yeni ikon seti\",\n  \"assignee\": \"selin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Görevi Olan Çalışanı Sil → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"success: false + message\", () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "2"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Çalışanı Sil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success: true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/{{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "{{memberId}}"
               ]
             },
             "description": ""

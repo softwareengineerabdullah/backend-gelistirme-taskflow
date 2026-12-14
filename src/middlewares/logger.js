@@ -1,5 +1,3 @@
-// Logger middleware: her isteğin method, endpoint, zaman damgası, durum kodu ve süresini
-// hem konsola (renkli) hem logs/requests.log dosyasına yazar.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -9,13 +7,12 @@ const SILENT = process.env.LOG_SILENT === '1';
 
 fs.mkdirSync(LOG_DIR, { recursive: true });
 
-const color = (code) => (code >= 500 ? 31 : code >= 400 ? 33 : code >= 300 ? 36 : 32); // kırmızı/sarı/camgöbeği/yeşil
+const color = (code) => (code >= 500 ? 31 : code >= 400 ? 33 : code >= 300 ? 36 : 32);
 
 function logger(req, res, next) {
   const start = process.hrtime.bigint();
   const timestamp = new Date().toISOString();
 
-  // Yanıt gönderildiğinde çalışır; böylece durum kodu ve süre de bilinir.
   res.on('finish', () => {
     const ms = Number(process.hrtime.bigint() - start) / 1e6;
     const line = `[${timestamp}] ${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(1)}ms`;

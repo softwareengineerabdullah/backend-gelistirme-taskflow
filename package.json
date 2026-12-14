@@ -1,7 +1,7 @@
 {
   "name": "taskflow-api",
   "version": "1.0.0",
-  "description": "TaskFlow — NovaStore ekibi için Görev ve Proje Yönetim Sistemi REST API'si (Node.js + Express)",
+  "description": "TaskFlow — Meridyen Yazılım ekibi için Görev ve Proje Yönetim Sistemi REST API'si (Node.js + Express)",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {

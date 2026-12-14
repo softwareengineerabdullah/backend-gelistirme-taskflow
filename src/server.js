@@ -1,4 +1,3 @@
-// Sunucuyu başlatır: npm start
 const app = require('./app');
 
 const PORT = Number(process.env.PORT) || 3000;

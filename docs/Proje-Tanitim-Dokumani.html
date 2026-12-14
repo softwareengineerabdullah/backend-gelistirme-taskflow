@@ -7,7 +7,7 @@
   @page { size: A4; margin: 16mm 16mm 14mm; }
   :root { --ink:#1b1f24; --mute:#5b6470; --line:#dde1e6; --accent:#0f6e5f; --soft:#eef5f3; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; margin: 0; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.4; margin: 0; }
   header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 12px; }
   .kicker { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
   h1 { font-size: 21pt; margin: 2px 0 2px; letter-spacing: -.01em; }
@@ -48,93 +48,91 @@
 </header>
 
 <h2>1. Amaç ve senaryo</h2>
-<p><b>NovaStore</b>, ürün, sipariş ve stok işlerini küçük bir ekiple yürüten hayali bir e-ticaret şirketidir. Ekip, işleri bugüne kadar mesajlaşma gruplarından takip ediyordu. Bu yüzden bir görevin kime ait olduğu, ne kadar acil olduğu ve bitip bitmediği belirsiz kalıyordu.</p>
-<p>TaskFlow bu sorunu çözen bir REST API'dir. Görevler oluşturulur, çalışanlara atanır, durumları (<code>todo → in-progress → completed</code>) ve öncelikleri takip edilir. Görevler filtrelenip aranabilir, ekip genelinde de tamamlanma oranı ve geciken işler raporlanabilir. API bir arayüze bağlı değildir; web paneli, mobil uygulama veya Postman gibi her istemci aynı uç noktaları kullanır.</p>
+<p>Yönergedeki senaryo: <i>"Bir yazılım şirketi, ekip içerisindeki görevleri, projeleri ve çalışanların sorumluluklarını takip etmek istemektedir."</i> Örnek şirket hayali <b>Meridyen Yazılım</b>'dır. 6 kişilik ekibi aynı anda dört müşteri projesi yürütür.</p>
+<p>Sorun: işler mesajlaşma gruplarında takip edildiği için bir görevin kimde, hangi projede ve hangi durumda olduğu belirsiz; yönetici projenin yüzde kaçta olduğunu ve kimde ne kadar iş biriktiğini göremiyor. TaskFlow bu üç soruyu (<b>ne</b>, <b>kimde</b>, <b>hangi projede</b>) tek bir REST API'de cevaplar. Görevler oluşturulur, çalışanlara atanır, projelere bağlanır; durumları (<code>todo → in-progress → review → completed</code>) ve öncelikleri izlenir. Proje ilerlemesi ve ekip iş yükü görevlerden hesaplanır.</p>
 
 <h2>2. Kapsam</h2>
 <div class="cols">
   <div>
     <p><span class="tag">ZORUNLU</span> eksiksiz karşılandı</p>
     <ul>
-      <li>CRUD: görev ekle, listele, detay, güncelle, sil</li>
-      <li>Katmanlı routing: <code>/tasks</code>, <code>/reports</code></li>
+      <li>CRUD: görev ekle, listele, detay, güncelle (PUT ve PATCH), sil</li>
+      <li>Katmanlı routing: <code>/tasks</code>, <code>/projects</code>, <code>/members</code>, <code>/reports</code></li>
       <li>Logger middleware: method, endpoint, zaman damgası; ayrıca durum kodu ve süre. Konsola ve <code>logs/requests.log</code> dosyasına yazar</li>
-      <li>Postman ile tüm CRUD uçlarının testi</li>
-      <li>Tanıtım dokümanı, README ve test ekran görüntüleri</li>
+      <li>Postman testleri ve ekran görüntüleri, tanıtım dokümanı, README</li>
+      <li>Aşama 1 çıktıları: veri modeli ve API tasarım dokümanı</li>
     </ul>
   </div>
   <div>
     <p><span class="tag opt">İSTEĞE BAĞLI</span> dördü de eklendi</p>
     <ul>
-      <li>Filtreleme (durum, öncelik, kategori, çalışan), arama, sayfalama ve sıralama</li>
-      <li>Validation middleware: alan bazlı hata listesiyle <code>400</code></li>
-      <li>Raporlama: tamamlanan, bekleyen ve genel özet</li>
-      <li>API dokümantasyonu (gerçek istek/yanıt örnekleriyle), Postman koleksiyonu ve 10 otomatik test</li>
+      <li>Filtreleme (durum, öncelik, kategori, çalışan, proje), Türkçe harf duyarsız arama, sayfalama, sıralama</li>
+      <li>Validation middleware: alan bazlı hata listesiyle <code>400</code>, üç kaynak için ortak motor</li>
+      <li>Raporlama: tamamlanan, bekleyen, genel özet ve ekip iş yükü</li>
+      <li>Dokümantasyon seti: API (36 gerçek istek/yanıt), 37 yazılı test senaryosu, kullanım kılavuzu</li>
     </ul>
+    <p><span class="tag opt">SENARYODAN</span> proje ve çalışan kaynakları, dokuz iş kuralı</p>
   </div>
 </div>
 
 <h2>3. Uç noktalar</h2>
 <table class="ep">
   <tr><th>Method</th><th>Endpoint</th><th>Açıklama</th></tr>
-  <tr><td>POST</td><td><code>/tasks</code></td><td>Görev ekle → <code>201</code> + <code>Location</code> başlığı</td></tr>
-  <tr><td>GET</td><td><code>/tasks</code></td><td>Listele; <code>?status= &amp;priority= &amp;page= &amp;limit= &amp;sort=-createdAt</code></td></tr>
-  <tr><td>GET</td><td><code>/tasks/:id</code></td><td>Görev detayı</td></tr>
-  <tr><td>PUT</td><td><code>/tasks/:id</code></td><td>Bütünüyle güncelle</td></tr>
-  <tr><td>PATCH</td><td><code>/tasks/:id</code></td><td>Yalnızca gönderilen alanları güncelle (ör. sadece durum)</td></tr>
-  <tr><td>DELETE</td><td><code>/tasks/:id</code></td><td>Görev sil</td></tr>
-  <tr><td>GET</td><td><code>/tasks/search?keyword=</code></td><td>Başlık ve açıklamada ara (Türkçe harf duyarlı)</td></tr>
-  <tr><td>GET</td><td><code>/tasks/assignee/:name</code></td><td>Bir çalışanın görevleri</td></tr>
-  <tr><td>GET</td><td><code>/reports/completed · /pending · /summary</code></td><td>Raporlama servisleri</td></tr>
+  <tr><td>POST</td><td><code>/tasks</code></td><td>Görev ekle → <code>201</code> + <code>Location</code>. Çalışan ekipte ve aktif, proje var olmalı</td></tr>
+  <tr><td>GET</td><td><code>/tasks</code></td><td>Listele; <code>?status= &amp;priority= &amp;projectId= &amp;page= &amp;limit= &amp;sort=-createdAt</code></td></tr>
+  <tr><td>GET PUT PATCH DELETE</td><td><code>/tasks/:id</code></td><td>Detay · bütünüyle güncelle · yalnızca gönderilen alanları güncelle · sil</td></tr>
+  <tr><td>GET</td><td><code>/tasks/search?keyword=</code> · <code>/tasks/assignee/:name</code></td><td>Arama · bir çalışanın görevleri</td></tr>
+  <tr><td>CRUD</td><td><code>/projects</code> · <code>/members</code> (+ <code>/:id/tasks</code>)</td><td>Projeler, ilerleme yüzdesiyle · çalışanlar, iş yüküyle</td></tr>
+  <tr><td>GET</td><td><code>/reports/…</code></td><td>Raporlar: <code>completed</code> · <code>pending</code> · <code>summary</code> · <code>workload</code></td></tr>
 </table>
 
 <div class="page2"></div>
 
-<h2>4. Mimari ve veri yapısı</h2>
-<p>Kod sorumluluklarına göre katmanlara ayrıldı. Her katman yalnızca bir altındakini tanır, bu yüzden örneğin veri saklama yöntemi değişirse controller'lara dokunmak gerekmez.</p>
-<pre>istek → logger → express.json → CORS → routes → validateId / validateTask
-      → controller → repository (tasks.json) → JSON yanıt
+<h2>4. Mimari ve veri modeli</h2>
+<p>Kod sorumluluklarına göre katmanlara ayrıldı. Her katman yalnızca bir altındakini tanır: veri saklama yöntemi değişirse controller'lara dokunmak gerekmez.</p>
+<pre>istek → logger → express.json → CORS → routes → validateId / validate(şema)
+      → controller (iş kuralları) → repository → store (db.json) → JSON yanıt
 hata olursa → errorHandler        eşleşen rota yoksa → notFound (404)</pre>
 <div class="cols">
   <div>
+<pre>MEMBERS 1 ──── n TASKS     (assignee)
+PROJECTS 1 ─── n TASKS     (projectId, boş olabilir)
+MEMBERS 1 ──── n PROJECTS  (owner)</pre>
     <ul>
-      <li><b>routes/</b>: URL'leri controller'lara bağlar</li>
-      <li><b>controllers/</b>: iş mantığı (filtre, sıralama, rapor hesapları)</li>
-      <li><b>middlewares/</b>: logger, doğrulama, 404 ve merkezi hata yanıtı</li>
-      <li><b>data/</b>: repository katmanı; görevleri <code>tasks.json</code> dosyasında kalıcı tutar</li>
+      <li>Bir çalışanın birden çok görevi ve projesi olur.</li>
+      <li>Görev en fazla bir projeye bağlıdır; projesiz görev olabilir.</li>
+      <li>İlerleme yüzdesi ve iş yükü saklanmaz, okurken hesaplanır; böylece eskimez.</li>
     </ul>
   </div>
   <div>
-<pre>{
-  "id": 1,
-  "title": "Kablosuz kulaklık stoğunu yenile",
-  "status": "in-progress",
-  "priority": "high",
-  "assignee": "ayse",
-  "category": "stock",
-  "dueDate": "2026-12-05",
-  "createdAt": "…", "updatedAt": "…"
-}</pre>
-<p style="font-size:8.4pt;color:#5b6470">status: todo · in-progress · completed<br>priority: low · medium · high<br>category: stock · order · general</p>
+    <p style="margin-bottom:3px"><b>İş kurallarından örnekler</b></p>
+    <ul>
+      <li>Olmayan ya da <b>pasif</b> çalışana görev atanamaz → <code>400</code></li>
+      <li>Görevi olan proje, görevi olan çalışan <b>silinemez</b> → <code>409</code>. Ayrılan çalışan pasif yapılır; geçmiş iş kayıtları korunur.</li>
+      <li>Kullanıcı adı ve e-posta benzersiz → <code>409</code></li>
+      <li>Proje bitişi başlangıçtan önce olamaz → <code>400</code></li>
+      <li>Kullanıcı adı değişince görev ve proje kayıtları da güncellenir.</li>
+    </ul>
   </div>
 </div>
-<p>Bütün hatalar aynı biçimde döner: <code>{ "success": false, "message": "…", "errors": [ { "field": "title", "message": "…" } ] }</code>. Böylece istemci hangi alanın neden reddedildiğini doğrudan gösterebilir.</p>
+<p>Bütün hatalar aynı biçimde döner: <code>{ "success": false, "message": "…", "errors": [ { "field": "assignee", "message": "…" } ] }</code>. Ayrıntılı alan tabloları ve tasarım kararlarının gerekçeleri <code>docs/Veri-Modeli.md</code> dosyasındadır.</p>
 
 <h2>5. Çalıştırma ve test</h2>
 <pre>npm install      npm start   → http://localhost:3000
-npm test         (10 uçtan uca test)      npm run seed   (veriyi örnek görevlere döndürür)</pre>
+npm test         (14 uçtan uca test)      npm run seed   (veriyi örnek veriye döndürür)</pre>
 <ul>
-  <li><b>Postman:</b> <code>postman/TaskFlow.postman_collection.json</code> içe aktarılıp <i>Run collection</i> ile çalıştırılır. 20 istekte 48 otomatik kontrolün hepsi geçiyor. "Görev Ekle" isteği oluşturduğu görevin id'sini <code>{{taskId}}</code> değişkenine yazar; detay, güncelleme ve silme istekleri aynı görev üzerinde ilerler. Ardından silinen görevin <code>404</code> döndüğü de doğrulanır.</li>
-  <li><b>Ekran görüntüleri:</b> <code>screenshots/</code> klasöründe; ekle, listele, detay, güncelle, sil, doğrulama hatası ve koleksiyon çalıştırma özeti.</li>
+  <li><b>Postman:</b> <code>postman/TaskFlow.postman_collection.json</code> içe aktarılıp <i>Run collection</i> ile çalıştırılır. 6 klasörde 39 istek, 89 otomatik kontrolün hepsi geçiyor. İstekler oluşturdukları kaydın id'sini değişkene yazar; sonunda kendi açtıkları kayıtları silerler.</li>
+  <li><b>Yazılı test senaryoları:</b> <code>docs/Test-Senaryolari.md</code> içindeki 37 senaryo gerçekten çalıştırılıp "gerçek sonuç" sütunu sunucunun yanıtından doldurulur: 37/37 geçti.</li>
+  <li><b>Ekran görüntüleri:</b> <code>screenshots/</code> klasöründe: CRUD, 404, doğrulama hatası, proje ilerlemesi, 409 iş kuralı, logger ve koleksiyon özeti.</li>
 </ul>
 
-<h2>6. Karşılaşılan durumlar ve notlar</h2>
+<h2>6. Karşılaşılan durumlar ve kararlar</h2>
 <ul>
-  <li><b>Rota sırası:</b> <code>/tasks/search</code> rotası <code>/tasks/:id</code>'den sonra tanımlanırsa "search" kelimesi bir id gibi yakalanır. Sabit yollar bu yüzden önce tanımlandı.</li>
-  <li><b>Kalıcılık:</b> Veriler yalnızca bellekte tutulsaydı sunucu her yeniden başladığında kaybolurdu. Repository katmanı her değişikliği önce geçici dosyaya yazıp sonra asıl dosyanın yerine koyuyor; yazma yarıda kesilse bile veri dosyası bozulmuyor.</li>
-  <li><b>Logger'ın zamanlaması:</b> Durum kodu ve süre ancak yanıt gönderildikten sonra bilinir. Bu yüzden log satırı <code>res.on('finish')</code> anında yazılıyor.</li>
-  <li><b>Türkçe arama:</b> "KULAKLIK" araması "kulaklık"ı bulmalı. Standart <code>toLowerCase</code> "I" harfini "i"ye çevirdiği için arama <code>toLocaleLowerCase('tr')</code> ile yapıldı.</li>
-  <li><b>PUT ile PATCH farkı:</b> PUT görevi bütünüyle değiştirir, gönderilmeyen alanlar varsayılana döner. PATCH yalnızca gönderilen alanı günceller. Bu fark hem testlerde hem dokümanda gösterildi.</li>
+  <li><b>Kapsamı yönergeye geri çekmek:</b> İlk sürümde yalnızca görevler vardı ve senaryo bir e-ticaret ekibine uyarlanmıştı. Yönerge yeniden okununca "projeler" ve "çalışanların sorumlulukları" ifadelerinin karşılıksız kaldığı görüldü; proje ve çalışan kaynakları eklendi. Görev uçlarının sözleşmesi değişmedi, mevcut testler korunarak genişletildi.</li>
+  <li><b>Silmek mi, reddetmek mi?</b> Bağlı kaydı olan proje veya çalışan silinince görevler sahipsiz kalır. Zincirleme silme iş geçmişini yok ettiği için silme reddedildi ve yanıt ne yapılması gerektiğini söylüyor.</li>
+  <li><b>Rota sırası:</b> <code>/tasks/search</code>, <code>/tasks/:id</code>'den sonra tanımlansaydı "search" kelimesi bir id gibi yakalanırdı. Sabit yollar bu yüzden önce tanımlandı.</li>
+  <li><b>Kalıcılık:</b> Her değişiklik önce geçici dosyaya yazılıp sonra asıl dosyanın yerine konuyor; yazma yarıda kesilse bile veri dosyası bozulmuyor.</li>
+  <li><b>Türkçe arama:</b> Standart <code>toLowerCase</code> "İ" ve "I" harflerini yanlış çevirdiği için arama <code>toLocaleLowerCase('tr')</code> ile yapıldı ("İMZA" → "imza").</li>
 </ul>
 
 <footer>TaskFlow API · Abdullah Tolak · Software Persona Backend Geliştirme Eğitimi · Aralık 2026</footer>

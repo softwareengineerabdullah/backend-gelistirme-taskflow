@@ -3,7 +3,9 @@
 **Görev ve Proje Yönetim Sistemi API'si**: Node.js ile Backend Programlama bitirme projesi
 Software Persona Mesleki Gelişim Programı · Backend Geliştirme Eğitimi · Abdullah Tolak
 
-TaskFlow, hayali e-ticaret şirketi **NovaStore**'un ekibi için geliştirilmiş bir REST API'dir. Görevleri oluşturur, çalışanlara atar, durumlarını ve önceliklerini takip eder, filtreler ve raporlar. Tüm proje Express.js ile yazıldı; veritabanı yerine kalıcı bir JSON dosyası kullanılıyor.
+Yönergedeki senaryo: *"Bir yazılım şirketi, ekip içerisindeki görevleri, projeleri ve çalışanların sorumluluklarını takip etmek istemektedir."* TaskFlow bu senaryoyu bire bir uygular. Örnek şirket hayali **Meridyen Yazılım**: 6 kişilik ekip, müşterilere yapılan 4 proje, 16 görev.
+
+API görevleri oluşturur, çalışanlara atar, durumlarını ve önceliklerini takip eder, projelere bağlar, filtreler ve raporlar. Tamamı Express.js ile yazıldı; veritabanı yerine kalıcı bir JSON dosyası kullanılıyor.
 
 | Belge | Yol |
 |---|---|
@@ -11,7 +13,10 @@ TaskFlow, hayali e-ticaret şirketi **NovaStore**'un ekibi için geliştirilmiş
 | Kurulum Notu (README, PDF) | [`docs/Kurulum-Notu-README.pdf`](docs/Kurulum-Notu-README.pdf) |
 | Postman koleksiyonu | [`postman/TaskFlow.postman_collection.json`](postman/TaskFlow.postman_collection.json) |
 | Postman test ekran görüntüleri | [`screenshots/`](screenshots/) |
-| API dokümantasyonu | [`docs/API.md`](docs/API.md) |
+| Veri modeli tasarımı | [`docs/Veri-Modeli.md`](docs/Veri-Modeli.md) |
+| API dokümantasyonu (36 gerçek istek/yanıt) | [`docs/API.md`](docs/API.md) |
+| Test senaryoları (37 senaryo, yazılı) | [`docs/Test-Senaryolari.md`](docs/Test-Senaryolari.md) |
+| Kullanım kılavuzu (entegrasyon rehberi) | [`docs/Kullanim-Kilavuzu.md`](docs/Kullanim-Kilavuzu.md) |
 
 ---
 
@@ -22,20 +27,22 @@ TaskFlow, hayali e-ticaret şirketi **NovaStore**'un ekibi için geliştirilmiş
 ```bash
 git clone https://github.com/softwareengineerabdullah/backend-gelistirme-taskflow.git
 cd backend-gelistirme-taskflow
-npm install        # bağımlılıklar (yalnızca express)
-npm start          # → http://localhost:3000
+npm install
+npm start
 ```
+
+`npm install` yalnızca Express'i kurar. Sunucu `http://localhost:3000` adresinde açılır.
 
 | Komut | Ne yapar? |
 |---|---|
 | `npm start` | Sunucuyu başlatır |
 | `npm run dev` | Dosya değiştikçe sunucuyu yeniden başlatır (`node --watch`) |
-| `npm run seed` | Veriyi başlangıçtaki 8 örnek göreve döndürür |
-| `npm test` | 10 otomatik uçtan uca testi çalıştırır (geçici veriyle; asıl veri bozulmaz) |
+| `npm run seed` | Veriyi örnek veriye (6 çalışan, 4 proje, 16 görev) döndürür |
+| `npm test` | 14 otomatik uçtan uca testi çalıştırır (geçici veriyle; asıl veri bozulmaz) |
 
 Port değiştirmek için: `PORT=4000 npm start`
 
-İlk çalıştırmada `src/data/tasks.json` dosyası `seed.json` içindeki örnek görevlerden otomatik oluşur. Bütün değişiklikler bu dosyaya yazılır, böylece sunucu kapanıp açılsa da veriler kaybolmaz.
+İlk çalıştırmada `src/data/db.json` dosyası `seed.json` içindeki örnek veriden otomatik oluşur. Bütün değişiklikler bu dosyaya yazılır, böylece sunucu kapanıp açılsa da veriler kaybolmaz.
 
 ## Postman ile test
 
@@ -43,13 +50,13 @@ Port değiştirmek için: `PORT=4000 npm start`
 2. Postman'de **Import** → `postman/TaskFlow.postman_collection.json`.
 3. Koleksiyonda **Run collection** → **Run TaskFlow API**.
 
-Koleksiyonda 4 klasörde 20 istek ve 48 otomatik kontrol bulunur. "Görev Ekle" isteği, oluşturduğu görevin id'sini `{{taskId}}` değişkenine kaydeder. Sonraki detay, güncelleme ve silme istekleri bu id'yi kullanır, bu yüzden istekleri sırayla çalıştırın. Ekran görüntüleri [`screenshots/`](screenshots/) klasöründedir.
+Koleksiyonda 6 klasörde 39 istek ve 89 otomatik kontrol var. "Görev Ekle" isteği oluşturduğu görevin id'sini `{{taskId}}` değişkenine kaydeder; sonraki detay, güncelleme ve silme istekleri bu id'yi kullanır. Bu yüzden istekleri sırayla çalıştırın. Koleksiyon kendi oluşturduğu kayıtları sonunda siler, yani arka arkaya çalıştırılabilir.
 
-Postman açmadan komut satırından da çalıştırılabilir: `npx newman run postman/TaskFlow.postman_collection.json`
+Postman açmadan komut satırından: `npx newman run postman/TaskFlow.postman_collection.json`
 
 ### Test ekran görüntüleri
 
-**Koleksiyon çalıştırma özeti:** 20 istek, 48 testin 48'i geçti, 0 hata.
+**Koleksiyon çalıştırma özeti:** 39 istek, 89 kontrolün 89'u geçti.
 
 ![Collection Runner özeti](screenshots/09-collection-run-ozeti.png)
 
@@ -63,42 +70,54 @@ Postman açmadan komut satırından da çalıştırılabilir: `npx newman run po
 | 6 | `DELETE /tasks/:id`: sil | `200 OK` | [06-gorev-sil.png](screenshots/06-gorev-sil.png) |
 | 7 | Silinen görevi getir | `404 Not Found` | [07-silinen-gorev-404.png](screenshots/07-silinen-gorev-404.png) |
 | 8 | Hatalı gövdeyle ekleme (validation) | `400 Bad Request` | [08-dogrulama-hatasi-400.png](screenshots/08-dogrulama-hatasi-400.png) |
-| 9 | Logger: konsol ve `logs/requests.log` | — | [10-logger-konsol-ve-dosya.png](screenshots/10-logger-konsol-ve-dosya.png) |
-
-<details>
-<summary>Görev ekleme (POST) ve doğrulama hatası (400) ekranlarını göster</summary>
-
-![Görev Ekle](screenshots/01-gorev-ekle.png)
-![Doğrulama hatası](screenshots/08-dogrulama-hatasi-400.png)
-![Logger](screenshots/10-logger-konsol-ve-dosya.png)
-
-</details>
+| 9 | Logger: konsol ve `logs/requests.log` | | [10-logger-konsol-ve-dosya.png](screenshots/10-logger-konsol-ve-dosya.png) |
+| 10 | `GET /projects`: projeler ve ilerleme yüzdesi | `200 OK` | [11-projeler-ilerleme.png](screenshots/11-projeler-ilerleme.png) |
+| 11 | Görevi olan çalışanı silme (iş kuralı) | `409 Conflict` | [12-iliski-kurali-409.png](screenshots/12-iliski-kurali-409.png) |
 
 ---
 
 ## Endpoint'ler
 
+### Görevler
+
 | Method | Endpoint | Açıklama |
 |---|---|---|
 | `POST` | `/tasks` | Görev ekle |
-| `GET` | `/tasks` | Görevleri listele (filtre, sayfalama, sıralama destekler) |
+| `GET` | `/tasks` | Görevleri listele (filtre, sayfalama, sıralama) |
 | `GET` | `/tasks/:id` | Görev detayı |
 | `PUT` | `/tasks/:id` | Görevi bütünüyle güncelle |
-| `PATCH` | `/tasks/:id` | Görevin yalnızca gönderilen alanlarını güncelle |
+| `PATCH` | `/tasks/:id` | Yalnızca gönderilen alanları güncelle |
 | `DELETE` | `/tasks/:id` | Görev sil |
-| `GET` | `/tasks/search?keyword=stok` | Başlık ve açıklamada ara |
+| `GET` | `/tasks/search?keyword=QR` | Başlık ve açıklamada ara |
 | `GET` | `/tasks/assignee/:name` | Bir çalışanın görevleri |
-| `GET` | `/reports/completed` | Tamamlanan görev sayısı |
-| `GET` | `/reports/pending` | Bekleyen görev sayısı (durum, yüksek öncelik ve geciken kırılımıyla) |
-| `GET` | `/reports/summary` | Genel sistem özeti |
+
+### Projeler ve çalışanlar
+
+| Method | Endpoint | Açıklama |
+|---|---|---|
+| `GET` `POST` | `/projects` | Listele (ilerleme yüzdesiyle) · ekle |
+| `GET` `PUT` `PATCH` `DELETE` | `/projects/:id` | Detay · güncelle · sil (görevi olan proje silinemez → `409`) |
+| `GET` | `/projects/:id/tasks` | Projenin görevleri |
+| `GET` `POST` | `/members` | Listele (iş yüküyle) · ekle |
+| `GET` `PUT` `PATCH` `DELETE` | `/members/:id` | Detay · güncelle · sil (görevi olan çalışan silinemez → `409`) |
+| `GET` | `/members/:id/tasks` | Çalışanın görevleri |
+
+### Raporlar ve sistem
+
+| Method | Endpoint | Açıklama |
+|---|---|---|
+| `GET` | `/reports/completed` | Tamamlanan görevler |
+| `GET` | `/reports/pending` | Bekleyen görevler (durum, yüksek öncelik ve geciken kırılımıyla) |
+| `GET` | `/reports/summary` | Genel sistem özeti (görev, proje, ekip) |
+| `GET` | `/reports/workload` | Ekip iş yükü, en yoğundan en aza |
 | `GET` | `/` · `/health` | API bilgisi · sağlık kontrolü |
 
-**Liste parametreleri:** `status`, `priority`, `category`, `assignee`, `page` (varsayılan 1), `limit` (varsayılan 10, en fazla 100), `sort` (`id`, `title`, `priority`, `dueDate`, `createdAt`, `updatedAt`; başına `-` konursa azalan sıralar), `order` (`asc`/`desc`).
+**Liste parametreleri:** `status`, `priority`, `category`, `assignee`, `projectId`, `page` (varsayılan 1), `limit` (varsayılan 10, en fazla 100), `sort` (başına `-` konursa azalan), `order` (`asc`/`desc`).
 
 ```
-GET /tasks?status=completed
-GET /tasks?priority=high&sort=dueDate
-GET /tasks?page=2&limit=3
+GET /tasks?status=in-progress
+GET /tasks?projectId=1&priority=high&sort=dueDate
+GET /tasks?page=2&limit=5
 GET /tasks?sort=-createdAt
 ```
 
@@ -106,36 +125,45 @@ GET /tasks?sort=-createdAt
 
 | Alan | Tip | Kural |
 |---|---|---|
-| `id` | sayı | Otomatik verilir |
 | `title` | metin | **Zorunlu**, 3–100 karakter |
 | `description` | metin | En fazla 500 karakter |
-| `status` | metin | `todo` · `in-progress` · `completed` (varsayılan `todo`) |
+| `status` | metin | `todo` · `in-progress` · `review` · `completed` (varsayılan `todo`) |
 | `priority` | metin | `low` · `medium` · `high` (varsayılan `medium`) |
-| `assignee` | metin | **Zorunlu**, kullanıcı adı (ör. `ayse`), küçük harfe çevrilir |
-| `category` | metin | `stock` · `order` · `general` (varsayılan `general`) |
+| `assignee` | metin | **Zorunlu**, ekipte kayıtlı ve aktif bir çalışanın kullanıcı adı |
+| `projectId` | sayı | Var olan bir proje ya da `null` |
+| `category` | metin | `design` · `development` · `testing` · `content` · `general` |
 | `dueDate` | tarih | `YYYY-AA-GG` veya `null` |
-| `createdAt` / `updatedAt` | ISO tarih | Otomatik |
+
+Proje ve çalışan modelleri, ilişki şeması ve dokuz iş kuralı: [`docs/Veri-Modeli.md`](docs/Veri-Modeli.md).
 
 ### Yanıt biçimi
 
-```jsonc
-// Başarılı
-{ "success": true, "message": "Görev oluşturuldu", "data": { "id": 9, "title": "...", ... } }
+Başarılı:
 
-// Liste
-{ "success": true, "count": 3, "meta": { "total": 8, "page": 1, "limit": 3, "totalPages": 3, "sort": "id", "order": "asc" }, "data": [ ... ] }
+```json
+{ "success": true, "message": "Görev oluşturuldu", "data": { "id": 17, "title": "...", ... } }
+```
 
-// Hata (her hata aynı biçimde döner)
+Liste:
+
+```json
+{ "success": true, "count": 5, "meta": { "total": 16, "page": 2, "limit": 5, "totalPages": 4, "sort": "id", "order": "asc" }, "data": [ ... ] }
+```
+
+Hata (her hata aynı biçimde döner):
+
+```json
 { "success": false, "message": "Doğrulama hatası",
-  "errors": [ { "field": "title", "message": "title 3-100 karakter arası bir metin olmalı" } ] }
+  "errors": [ { "field": "assignee", "message": "\"hayalet\" adında bir ekip üyesi yok (bkz. GET /members)" } ] }
 ```
 
 | Kod | Ne zaman? |
 |---|---|
 | `200` | Başarılı okuma, güncelleme veya silme |
-| `201` | Görev oluşturuldu (`Location: /tasks/:id` başlığıyla) |
-| `400` | Doğrulama hatası, geçersiz id veya filtre, bozuk JSON |
-| `404` | Görev ya da endpoint bulunamadı |
+| `201` | Kayıt oluşturuldu (`Location` başlığıyla) |
+| `400` | Doğrulama hatası, geçersiz id veya filtre, bozuk JSON, olmayan/pasif çalışan |
+| `404` | Kayıt ya da endpoint bulunamadı |
+| `409` | Aynı kullanıcı adı/e-posta, ya da bağlı kaydı olan proje/çalışanı silme |
 | `500` | Beklenmeyen sunucu hatası |
 
 ---
@@ -145,46 +173,66 @@ GET /tasks?sort=-createdAt
 ```
 backend-gelistirme-taskflow/
 ├── src/
-│   ├── server.js                 # sunucuyu başlatır
-│   ├── app.js                    # Express uygulaması ve middleware sırası
-│   ├── routes/                   # Routing katmanı
-│   │   ├── index.js              #   /, /health, alt rotaların bağlanması
-│   │   ├── taskRoutes.js         #   /tasks
-│   │   └── reportRoutes.js       #   /reports
-│   ├── controllers/              # İş mantığı
-│   │   ├── taskController.js     #   CRUD, filtre, arama, sayfalama, sıralama
-│   │   └── reportController.js   #   raporlama servisleri
+│   ├── server.js                 — sunucuyu başlatır
+│   ├── app.js                    — Express uygulaması ve middleware sırası
+│   ├── routes/                   — Routing katmanı
+│   │   ├── index.js              —   /, /health, alt rotaların bağlanması
+│   │   ├── taskRoutes.js         —   /tasks
+│   │   ├── projectRoutes.js      —   /projects
+│   │   ├── memberRoutes.js       —   /members
+│   │   └── reportRoutes.js       —   /reports
+│   ├── controllers/              — İş mantığı ve iş kuralları
+│   │   ├── taskController.js
+│   │   ├── projectController.js  —   ilerleme yüzdesi, silme koruması
+│   │   ├── memberController.js   —   iş yükü, benzersizlik, pasif yapma
+│   │   └── reportController.js
 │   ├── middlewares/
-│   │   ├── logger.js             #   istek loglama (konsol + logs/requests.log)
-│   │   ├── validateTask.js       #   gövde doğrulama → 400
-│   │   ├── validateId.js         #   :id doğrulama → 400
-│   │   ├── notFound.js           #   tanımsız rota → 404
-│   │   └── errorHandler.js       #   merkezi hata yanıtı
+│   │   ├── logger.js             —   istek loglama (konsol + logs/requests.log)
+│   │   ├── validate.js           —   şemaya göre gövde doğrulama → 400
+│   │   ├── validateTask.js       —   görev doğrulaması (validate + görev şeması)
+│   │   ├── validateId.js         —   :id doğrulama → 400
+│   │   ├── notFound.js           —   tanımsız rota → 404
+│   │   └── errorHandler.js       —   merkezi hata yanıtı
+│   ├── validation/               — alan kuralları ve kaynak şemaları
 │   ├── data/
-│   │   ├── taskRepository.js     #   veri erişim katmanı (JSON dosyası)
-│   │   ├── seed.json             #   8 örnek NovaStore görevi
-│   │   └── seed.js               #   npm run seed
-│   └── utils/                    # sabitler ve ApiError sınıfı
-├── test/api.test.js              # node:test ile 10 uçtan uca test
-├── postman/                      # Postman koleksiyonu
-├── screenshots/                  # Postman test ekran görüntüleri
-├── docs/                         # tanıtım dokümanı ve API dokümantasyonu
-└── logs/                         # requests.log (çalışınca oluşur)
+│   │   ├── store.js              —   JSON dosyasını okur/yazar (güvenli yazma)
+│   │   ├── repositories.js       —   her kaynak için CRUD
+│   │   ├── seed.json             —   örnek veri
+│   │   └── seed.js               —   npm run seed
+│   └── utils/                    — sabitler, sorgu yardımcıları, ApiError
+├── test/api.test.js              — node:test ile 14 uçtan uca test
+├── tools/                        — belgeleri ve Postman koleksiyonunu üreten betikler
+├── postman/                      — Postman koleksiyonu
+├── screenshots/                  — Postman test ekran görüntüleri
+├── docs/                         — tanıtım, veri modeli, API, test senaryoları, kılavuz
+└── logs/                         — requests.log (çalışınca oluşur)
 ```
 
-**İstek akışı:** `logger` → `express.json` → CORS → `routes` → (`validateId` / `validateTask`) → `controller` → `repository` → JSON yanıt. Bir hata oluşursa `errorHandler` devreye girer, eşleşen rota yoksa `notFound`.
+**İstek akışı:** `logger` → `express.json` → CORS → `routes` → (`validateId` / `validate`) → `controller` → `repository` → `store` → JSON yanıt. Bir hata oluşursa `errorHandler` devreye girer, eşleşen rota yoksa `notFound`.
 
 ## Logger
 
 Her istek yanıtlandığında bir satır yazılır. Bu satır hem renkli olarak konsola hem de `logs/requests.log` dosyasına gider:
 
 ```
-[2026-12-01T13:42:10.512Z] POST /tasks 201 3.4ms
-[2026-12-01T13:42:10.530Z] GET /tasks/abc 400 0.6ms
+[2026-12-02T13:42:10.512Z] POST /tasks 201 3.4ms
+[2026-12-02T13:42:10.530Z] DELETE /members/2 409 0.6ms
 ```
 
 Logger yanıtın bitiş anını (`res.on('finish')`) dinler. Bu sayede zaman damgasının yanında durum kodunu ve isteğin kaç milisaniye sürdüğünü de kaydedebilir.
 
+## Belgeleri yeniden üretmek
+
+`docs/API.md` ve `docs/Test-Senaryolari.md` elle yazılmadı. Uygulama, örnek verinin geçici bir kopyasıyla başlatılır, istekler gerçekten gönderilir ve yanıtlar belgeye yazılır:
+
+```bash
+node tools/build-api-doc.js
+node tools/build-test-doc.js
+python3 tools/build-postman.py
+```
+
+Sırasıyla `docs/API.md`, `docs/Test-Senaryolari.md` ve `postman/TaskFlow.postman_collection.json` dosyalarını üretir. Test senaryolarından biri başarısız olursa ikinci betik 1 çıkış koduyla biter.
+
 ## Teknolojiler
 
-Node.js · Express 5 · `node:test` (test) · Postman / Newman. Express dışında hiçbir çalışma zamanı bağımlılığı yoktur.
+Node.js · Express 5 · `node:test` · Postman / Newman. Express dışında hiçbir çalışma zamanı bağımlılığı yoktur.

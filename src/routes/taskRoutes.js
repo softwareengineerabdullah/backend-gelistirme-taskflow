@@ -1,4 +1,3 @@
-// /tasks rotaları. Sabit yollar (/search, /assignee/:name) /:id'den ÖNCE tanımlanmalı.
 const { Router } = require('express');
 const c = require('../controllers/taskController');
 const validateTask = require('../middlewares/validateTask');
